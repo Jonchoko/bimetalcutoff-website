@@ -934,10 +934,42 @@ footer nav a:hover{color:#fff;text-decoration:underline}
       "Application & requirements:",
       val("f-msg")
     ].join("\n");
-    status.textContent="Your email app should now open with this request addressed to info@bimetalcutoff.com — press Send there to submit it. If nothing opens, email us directly at info@bimetalcutoff.com.";
-    status.classList.add("show");
-    status.scrollIntoView({behavior:"smooth",block:"nearest"});
-    window.location.href="mailto:info@bimetalcutoff.com?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+    var btn=form.querySelector("button[type=submit]");
+    btn.disabled=true;btn.textContent="Sending…";
+    status.textContent="";
+    status.classList.remove("show");
+    var payload={
+      access_key:"b6a4dc3f-a34c-4408-8fa4-e62e76ea6716",
+      subject:subject,
+      from_name:val("f-name")+" ("+val("f-company")+")",
+      name:val("f-name"),
+      company:val("f-company"),
+      email:val("f-email"),
+      replyto:val("f-email"),
+      country:val("f-country")||"—",
+      series:series||"Not sure yet",
+      quantity:val("f-qty")||"—",
+      message:body
+    };
+    fetch("https://api.web3forms.com/submit",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Accept":"application/json"},
+      body:JSON.stringify(payload)
+    }).then(function(r){return r.json()}).then(function(data){
+      if(data.success){
+        form.reset();
+        status.textContent="Thank you — your quote request has been sent to info@bimetalcutoff.com. We will reply to your work email.";
+      }else{
+        throw new Error(data.message||"Submission failed");
+      }
+    }).catch(function(){
+      status.textContent="Sending failed. Your email app will open instead — press Send there, or email us directly at info@bimetalcutoff.com.";
+      window.location.href="mailto:info@bimetalcutoff.com?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+    }).finally(function(){
+      btn.disabled=false;btn.textContent="Send Request";
+      status.classList.add("show");
+      status.scrollIntoView({behavior:"smooth",block:"nearest"});
+    });
   });
   route();
 })();
